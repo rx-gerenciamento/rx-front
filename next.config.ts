@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Página estática do Cronograma 4D (arquivos em public/cronograma-4d)
+  async rewrites() {
+    return [
+      { source: "/cronograma-4d", destination: "/cronograma-4d/index.html" },    ];
+  },
   images: {
     remotePatterns: [
       {
