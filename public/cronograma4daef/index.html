@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<base href="/cronograma4daef/">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cronograma 4D · RX Gerenciamento</title>
+<meta name="claude:search" content="Cronograma 4D de uma casa térrea em obra: modelo 3D navegável com a estrutura já executada em cinza, formas prontas em tom de madeira e o que falta em linhas azuis, ao lado do cronograma de barras por etapa. O cliente acompanha fundações, pilares, laje e muro de arrimo, com resumo do executado e notas técnicas. Visual de painel técnico de engenharia, no padrão RX Gerenciamento.">
+<style>
+/* VOICE: painel técnico de obra da RX — sóbrio, preciso, para o cliente entender em segundos.
+   IDEA: "visão raio-x" da marca RX — o que ainda não foi construído aparece como linhas de raio-x.
+   PICTURE: o modelo 3D da obra, crescendo com a régua de tempo, ocupa a maior parte da tela.
+   COLOUR/TYPE: paleta oficial RX (Azul Profundo, Laranja Vibrante, cinzas); Grift + Helvetica Neue World.
+   LAYOUT: cabeçalho com indicadores, modelo + painel lateral, régua de tempo, Gantt sincronizado, fotos. */
+@font-face{font-family:Grift;src:url(fonts/Grift-Bold.ttf) format("truetype");font-weight:700}
+@font-face{font-family:Grift;src:url(fonts/Grift-SemiBold.ttf) format("truetype");font-weight:600}
+@font-face{font-family:HNW;src:url(fonts/HNW-Roman.ttf) format("truetype");font-weight:400}
+@font-face{font-family:HNW;src:url(fonts/HNW-Bold.ttf) format("truetype");font-weight:700}
+:root{color-scheme:light;--bg:#FFFFFF;--deep:#F4F4F4;--line:#DFDFDF;--mid:#324F86;--soft:#6684BD;--ink:#13213C;--ink2:#363636;--mute:#727272;--or:#FCA311;--ok:#00FF00;--warn:#FFFF00;--err:#FF0000}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 HNW,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,.num,.date{font-family:Grift,HNW,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:20px 32px;align-items:center;padding:18px max(3vw,16px);background:#13213C;color:#FFFFFF}
+header .sub,header .kpi .lb{color:#ABABAB}
+.brand{display:flex;align-items:center;gap:16px}
+.brand img{height:46px;width:auto}
+h1{margin:0;font-size:32px;line-height:1.05;font-weight:700}
+.sub{color:var(--mute);font-size:14px}
+.kpis{display:flex;flex-wrap:wrap;gap:10px 28px;margin-left:auto}
+.kpi .num{font-size:24px;font-weight:600;line-height:1.1}
+.kpi .lb{font-size:13px;color:var(--mute)}
+.kpi.alert .num{color:var(--or)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:0;border-bottom:1px solid var(--line)}
+.stage{position:relative;height:min(68vh,640px);min-height:360px;background:radial-gradient(ellipse at 50% 35%,#FFFFFF 0%,#F4F4F4 75%)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px}
+.toggles{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 12px;border-radius:18px;background:rgba(255,255,255,.92);border:1px solid var(--line);color:var(--ink);font:13px HNW,sans-serif;cursor:pointer}
+.chip input{accent-color:var(--or);margin:0}
+.chip:focus-within,button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+aside{background:var(--deep);border-left:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:18px;max-height:min(68vh,640px);min-height:360px;overflow:auto}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#FFFFFF;border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{min-height:40px;border:0;border-radius:8px;background:none;color:var(--ink2);font:600 14px Grift,HNW,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--or);color:#13213C}
+.seg.small button{min-height:34px;font:13px HNW,sans-serif}
+.seg.small button[aria-pressed=true]{background:var(--mid);color:#fff}
+.h3{font:600 14px Grift,HNW,sans-serif;color:var(--or);margin:0 0 8px}
+.legend{display:grid;gap:6px;font-size:13px;color:var(--ink2)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:8px;vertical-align:-2px;border:1px solid rgba(0,0,0,.25)}
+.now{display:grid;gap:6px;font-size:13px;margin:0;padding:0;list-style:none}
+.now li{padding:6px 8px;border-radius:6px;background:#FFFFFF;border-left:3px solid var(--or)}
+.now small{color:var(--mute)}
+.card{font-size:13px;background:#FFFFFF;border:1px solid var(--line);border-radius:10px;padding:12px}
+.card b{font-size:14px}
+.card table{width:100%;border-collapse:collapse;margin-top:8px}
+.card td{padding:3px 0;vertical-align:top;border-top:1px solid var(--line)}
+.card td:last-child{text-align:right;white-space:nowrap;padding-left:8px}
+.muted{color:var(--mute)}
+.time{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px max(3vw,16px);background:var(--deep);border-bottom:1px solid var(--line)}
+.play{width:44px;height:44px;border-radius:50%;border:0;background:var(--or);color:#13213C;font-size:16px;cursor:pointer}
+.date{font-size:24px;font-weight:600;white-space:nowrap;min-width:150px;text-align:right}
+.track{position:relative}
+input[type=range]{width:100%;accent-color:var(--or);height:28px;margin:0}
+.ticks{position:relative;height:16px;font-size:13px;color:var(--mute)}
+.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.statusmark{position:absolute;top:-2px;width:2px;height:32px;background:var(--ink);opacity:.5;pointer-events:none}
+.band{padding:clamp(24px,3.5vw,48px) max(3vw,16px)}
+h2{font-size:24px;font-weight:700;margin:0 0 6px;line-height:1.1}
+.lead{color:var(--ink2);margin:0 0 18px;max-width:75ch}
+.gantt{background:#FFFFFF}
+.grow{display:grid;grid-template-columns:260px 52px minmax(0,1fr);align-items:center;border-top:1px solid var(--line);min-height:34px;cursor:pointer}
+.grow:hover,.grow.sel{background:#EBF3F2}
+.grow.sel{box-shadow:inset 3px 0 0 var(--or)}
+.grow.hd{cursor:default;background:var(--deep);font-size:13px;color:var(--mute);border-top:0}
+.gn{padding:6px 10px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gn.l2{font-weight:700}
+.gn.l3{padding-left:24px;color:var(--ink2)}
+.gn b.run{font-size:12px;font-weight:700;color:#13213C;background:var(--or);border-radius:10px;padding:1px 8px;margin-left:8px}
+.gn em{font-style:normal;font-size:13px;color:var(--soft);margin-left:6px}
+.gp{font-size:13px;text-align:right;padding-right:8px;font-variant-numeric:tabular-nums}
+.gb{position:relative;height:34px}
+.gb .bl{position:absolute;bottom:6px;height:3px;background:var(--mute);opacity:.6;border-radius:2px}
+.gb .bc{position:absolute;top:8px;height:13px;background:var(--mid);border-radius:3px;overflow:hidden}
+.gb .bc.sum{background:var(--soft);height:6px;top:11px}
+.gb .bp{position:absolute;inset:0 auto 0 0;background:var(--or)}
+.gb .bc{z-index:2}
+.gb .mth{position:absolute;top:21px;font-weight:700;color:#363636;font-size:12px;color:var(--mute);white-space:nowrap;padding-left:4px}
+.gb .tdy{position:absolute;top:3px;transform:translateX(-50%);background:var(--or);color:#13213C;font-size:11px;font-weight:700;border-radius:10px;padding:1px 7px;white-space:nowrap;z-index:3}
+#gHead{height:60px}
+.mline{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.cursor,.stline{position:absolute;top:0;bottom:0;width:2px;pointer-events:none}
+.cursor{background:var(--or)}
+.stline{background:var(--ink);opacity:.35}
+.gnav{display:flex;align-items:center;gap:6px;margin:0 0 8px}
+.gnav[hidden]{display:none}
+.gnav button{flex:none;min-width:32px;height:32px;border:0;border-radius:16px;background:none;color:#727272;font:600 18px/1 HNW,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0 0 2px}
+.gnav button.txt{font-size:13px;padding:0 10px;color:#13213C}
+.gnav button:hover{background:var(--deep);color:#13213C}
+#gScroll{flex:1;-webkit-appearance:none;appearance:none;height:24px;background:transparent;cursor:pointer;margin:0 4px}
+#gScroll::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:#E5E5E5}
+#gScroll::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:8px;margin-top:-2px;border-radius:4px;background:#13213C}
+#gScroll::-moz-range-track{height:4px;border-radius:2px;background:#E5E5E5}
+#gScroll::-moz-range-thumb{width:44px;height:8px;border:0;border-radius:4px;background:#13213C}
+#gScroll:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+.gwrap{position:relative;overflow:auto;max-height:min(78vh,760px);border-radius:10px;border:1px solid var(--line)}
+.gwrap::-webkit-scrollbar{height:14px;width:12px}
+.gwrap::-webkit-scrollbar-track{background:#F4F4F4}
+.gwrap::-webkit-scrollbar-thumb{background:#ABABAB;border-radius:7px;border:3px solid #F4F4F4}
+.gwrap::-webkit-scrollbar-thumb:hover{background:#727272}
+@supports (-moz-appearance:none){.gwrap{scrollbar-color:#ABABAB #F4F4F4}}
+.grow.hd{position:sticky;top:0;z-index:7}
+.gb .qz{position:absolute;bottom:3px;font-size:11px;color:#9B9B9B;padding-left:4px;white-space:nowrap}
+.qline{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed #E5E5E5}
+.gn{position:sticky;left:0;z-index:5;background:#FFFFFF}
+.gp{position:sticky;left:260px;z-index:5;background:#FFFFFF;align-self:stretch;display:flex;align-items:center;justify-content:flex-end}
+.grow:hover .gn,.grow:hover .gp,.grow.sel .gn,.grow.sel .gp{background:#EBF3F2}
+.grow.hd .gn,.grow.hd .gp{background:var(--deep);z-index:6;align-self:stretch;display:flex;align-items:center}
+.grow.hd .gp{justify-content:flex-end}
+.gover{z-index:1}
+.gb .tdy.fim{background:#13213C;color:#FFFFFF}
+.mline.fim{background:#13213C;opacity:.5;width:2px}
+.gover{position:absolute;top:0;bottom:0;pointer-events:none}
+#gGrid{position:absolute;inset:0}
+.photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.ph{aspect-ratio:4/3;border:1px dashed var(--soft);border-radius:12px;display:grid;place-items:center;text-align:center;padding:16px;color:var(--mute);background:repeating-linear-gradient(0deg,transparent 0 23px,rgba(102,132,189,.12) 23px 24px),repeating-linear-gradient(90deg,transparent 0 23px,rgba(102,132,189,.12) 23px 24px)}
+.ph b{display:block;color:var(--ink);font:600 18px Grift,HNW,sans-serif;margin-bottom:4px}
+.galblk+.galblk{margin-top:22px}
+.galhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.galbtn{display:flex;gap:8px}
+.galbtn button,.lbox button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#FFFFFF;color:#13213C;font-size:24px;line-height:1;cursor:pointer}
+.gal{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.gal figure{flex:0 0 auto;scroll-snap-align:start;margin:0;min-width:0}
+.gal button{padding:0;border:0;background:none;cursor:zoom-in;display:block;border-radius:10px;overflow:hidden}
+.gal img{height:clamp(200px,32vw,300px);width:auto;display:block}
+.ph.short{aspect-ratio:auto;min-height:110px}
+.lbox{position:fixed;inset:0;background:rgba(13,24,46,.95);display:none;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:16px;z-index:50}
+.lbox.on{display:grid}
+.lbox figure{margin:0;text-align:center}
+.lbox img{max-width:100%;max-height:84vh;border-radius:8px}
+.lbox figcaption{color:#E5E5E5;font-size:13px;margin-top:8px}
+.lbx{position:absolute;top:12px;right:12px}
+.wks{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.wks button{min-height:38px;padding:6px 14px;border-radius:19px;border:1px solid var(--line);background:#FFFFFF;color:var(--ink2);font:600 14px Grift,HNW,sans-serif;cursor:pointer}
+.wks button small{font:400 12px HNW,sans-serif;color:var(--mute);margin-left:6px}
+.wks button[aria-pressed=true]{background:var(--mid);border-color:var(--mid);color:#fff}
+.wks button[aria-pressed=true] small{color:#DDE5F3}
+.wfrase{font:600 16px Grift,HNW,sans-serif;color:var(--ink);margin:0 0 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.wfrase button{min-height:36px;padding:6px 12px;border-radius:18px;border:1px solid var(--ink);background:#FFFFFF;color:var(--ink);font:13px HNW,sans-serif;cursor:pointer}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px}
+.wg{background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.wg h4{font:600 14px Grift,HNW,sans-serif;color:var(--ink);margin:0 0 8px}
+.wg ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px}
+.wg li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:4px}
+.wg li b{color:var(--ink)} .wg li span{color:var(--ink2)} .wg li i{font-style:normal;color:var(--mute);font-size:12px}
+details{border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--deep);margin-top:20px}
+summary{cursor:pointer;font:600 15px Grift,HNW,sans-serif;min-height:28px}
+details li{margin:4px 0;color:var(--ink2);font-size:15px}
+footer{padding:16px max(3vw,16px) 28px;color:var(--mute);font-size:13px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media(max-width:900px){.main{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid var(--line);max-height:none}.kpis{margin-left:0}}
+@media(max-width:600px){.gn b.run{font-size:0;padding:0;width:9px;height:9px;display:inline-block;vertical-align:middle;margin-left:5px}h1{font-size:26px}.grow{grid-template-columns:130px 44px minmax(0,1fr)}.gp{left:130px}.gn{font-size:13px}.date{font-size:18px;min-width:110px}.stage{height:56vh}.brand img{height:36px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="logo.png" alt="RX Gerenciamento"><div><h1 id="obraNome">&nbsp;</h1><div class="sub" id="obraSub"></div></div></div>
+  <div class="kpis" id="kpis"></div>
+</header>
+
+<section class="main">
+  <div class="stage" id="stage">
+    <div class="loading" id="loading">Carregando o modelo da obra…</div>
+    <div class="toggles">
+      <label class="chip"><input type="checkbox" id="tEst" checked> Estrutura</label>
+      <label class="chip"><input type="checkbox" id="tArq" checked> Arquitetura</label>
+      <label class="chip"><input type="checkbox" id="tGhost" checked> Raio-x do que falta</label>
+      <label class="chip"><input type="checkbox" id="tOut"> Itens fora do cronograma</label>
+      <label class="chip" id="tSemWrap" style="display:none"><input type="checkbox" id="tSem"> Destacar avanço da semana</label>
+      <label class="chip" id="tSoWrap" style="display:none"><input type="checkbox" id="tSo"> Ocultar o resto</label>
+    </div>
+  </div>
+  <aside>
+    <div class="seg" id="modeSeg" role="group" aria-label="Visão">
+      <button id="mPlan" aria-pressed="true">Planejamento</button>
+      <button id="mReal" aria-pressed="false">Situação real</button>
+    </div>
+    <div id="schedBox"></div>
+    <div><p class="h3">Legenda</p><div class="legend" id="legend"></div></div>
+    <div><p class="h3" id="nowTitle">Em execução nesta data</p><ul class="now" id="now"></ul></div>
+    <div><p class="h3">Peça selecionada</p><div class="card" id="info"><span class="muted">Toque numa peça do modelo para ver etapa, datas e avanço.</span></div></div>
+  </aside>
+</section>
+
+<section class="time" id="timeBar">
+  <button class="play" id="play" aria-label="Reproduzir a obra no tempo">▶</button>
+  <div class="track">
+    <input type="range" id="slider" aria-label="Data">
+    <div class="statusmark" id="statusmark" title="Último levantamento"></div>
+    <div class="ticks" id="ticks"></div>
+  </div>
+  <div class="date" id="dateLb">—</div>
+</section>
+
+<section class="band" id="semBand" style="display:none">
+  <h2>Avanço por semana</h2>
+  <p class="lead">O que andou em cada semana da obra (semana de segunda a domingo). Escolha a semana e use "Ver no modelo" para destacar no 3D as peças que avançaram; "Ocultar o resto" deixa só elas.</p>
+  <div class="wks" id="wks" role="group" aria-label="Semana"></div>
+  <div class="wfrase" id="wfrase"></div>
+  <div class="wgrid" id="wgrid"></div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <h2>Cronograma da obra</h2>
+  <p class="lead">Cada barra é uma etapa da obra; a parte laranja é o que já foi executado. A linha vertical marca o último levantamento. Toque numa etapa para destacar suas peças no modelo; toque de novo para voltar.</p>
+  <div class="gnav" id="gnav">
+    <button id="gL" aria-label="Voltar um mês">‹</button>
+    <input type="range" id="gScroll" min="0" max="1000" value="0" aria-label="Rolar o cronograma para os lados">
+    <button id="gR" aria-label="Avançar um mês">›</button>
+    <button class="txt" id="gHoje">Hoje</button><button class="txt" id="gFim">Término</button>
+  </div>
+  <div class="gwrap"><div class="gantt" id="gantt"></div><div class="gover" id="gover"><div id="gGrid"></div><div class="stline" id="gStatus"></div><div class="cursor" id="gCursor"></div></div></div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <h2>Registro fotográfico</h2>
+  <p class="lead">Fotos da última visita à obra, para comparar com a Situação real do modelo. Toque numa foto para ampliar.</p>
+  <div id="galWrap"></div>
+  <div class="photos" id="phPend" style="margin-top:18px"></div>
+  <div class="lbox" id="lb" role="dialog" aria-modal="true" aria-label="Foto ampliada">
+    <button class="lbx" id="lbX" aria-label="Fechar">×</button>
+    <button class="lbp" id="lbP" aria-label="Foto anterior">‹</button>
+    <figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure>
+    <button class="lbn" id="lbN" aria-label="Próxima foto">›</button>
+  </div>
+  <details>
+    <summary>Notas técnicas do modelo 4D (revisão RX)</summary>
+    <ul id="notes"></ul>
+  </details>
+</section>
+<footer><span>RX Gerenciamento · Orçamento, planejamento e gerenciamento de obras</span><span id="foot"></span></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const DAY = 864e5, dn = s => Math.round(Date.parse(s + "T00:00:00Z") / DAY);
+const fmt = d => { const x = new Date(d * DAY); return String(x.getUTCDate()).padStart(2,"0") + "/" + String(x.getUTCMonth()+1).padStart(2,"0") + "/" + x.getUTCFullYear(); };
+const MES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const APP = {concreto:["#616161","Estrutura de concreto"],alvenaria:["#FFB946","Alvenaria"],imper:["#363636","Impermeabilização"],chapisco:["#7E9A76","Chapisco"],reboco:["#DCD8D0","Reboco"],pintura:["#FFFFFF","Pintura / acabado"],contrapiso:["#898989","Contrapiso"],regul:["#C6C6C6","Regularização"],porcelanato:["#F4F4F4","Porcelanato"],telhado:["#324F86","Cobertura"],esquadria:["#E5E5E5","Esquadrias"],vidro:["#6684BD","Vidro"],forro:["#F4F4F4","Forro"],louca:["#FFFFFF","Louças e metais"],calcada:["#C6C6C6","Calçada"],madeira:["#A0764A","Madeira / ripados"],pedra:["#E8E2D6","Pedras e bancadas"],forma:["#C08A4D","Formas prontas (sem concreto)"],escavacao:["#8A6A4A","Escavação"]};
+const WALL = {ext: "#FFB946", int: "#ABABAB"};
+/* TEXTURAS (teste): tijolo cerâmico aparente e chapisco, desenhadas na própria página (sem arquivos).
+   Bloco cerâmico 9x19x29: face 29 x 19 cm + junta 1 cm → módulo 30 x 20 cm, amarração a meio bloco. */
+const TEX = {};
+function makeTex() {
+  const rnd = (a => () => (a = (a * 16807) % 2147483647) / 2147483647)(7);
+  const W = 1024, H = 683, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
+  x.fillStyle = "#CDBDAA"; x.fillRect(0, 0, W, H);                       // argamassa
+  const bw = W / 4, bh = H / 4, j = 4;                                     // 4 blocos x 4 fiadas = 1,20 x 0,80 m
+  for (let r = 0; r < 4; r++) for (let k = -1; k < 5; k++) {
+    const off = r % 2 ? bw / 2 : 0, x0 = k * bw + off, h = 18 + rnd() * 10, l = 44 + rnd() * 8;
+    x.fillStyle = `hsl(${h},58%,${l}%)`; x.fillRect(x0 + j / 2, r * bh + j / 2, bw - j, bh - j);
+    for (let n = 0; n < 3; n++) { x.fillStyle = `rgba(90,40,20,${.10 + rnd() * .08})`; x.fillRect(x0 + j / 2 + 8, r * bh + j / 2 + 10 + n * (bh - 24) / 3, bw - j - 16, 3); }  // furos/riscos do bloco
+  }
+  const im = x.getImageData(0, 0, W, H), d = im.data;                     // ruído leve
+  for (let i = 0; i < d.length; i += 4) { const v = (rnd() - .5) * 18; d[i] += v; d[i + 1] += v; d[i + 2] += v; }
+  x.putImageData(im, 0, 0);
+  const brick = new THREE.CanvasTexture(c); brick.wrapS = brick.wrapT = THREE.RepeatWrapping; brick.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  TEX.alvenaria = brick; TEX.alvenariaURL = c.toDataURL("image/jpeg", .8);
+  const c2 = document.createElement("canvas"); c2.width = c2.height = 512; const y = c2.getContext("2d");
+  y.fillStyle = "#7E9A76"; y.fillRect(0, 0, 512, 512);
+  for (let n = 0; n < 9000; n++) { const v = 90 + rnd() * 90 | 0, r = .6 + rnd() * 1.8; y.fillStyle = `rgb(${v * .82 | 0},${v},${v * .74 | 0})`; y.beginPath(); y.arc(rnd() * 512, rnd() * 512, r, 0, 7); y.fill(); }
+  const chap = new THREE.CanvasTexture(c2); chap.wrapS = chap.wrapT = THREE.RepeatWrapping; chap.anisotropy = brick.anisotropy;
+  TEX.chapisco = chap; TEX.chapiscoURL = c2.toDataURL("image/jpeg", .8);
+}
+const TILE = {alvenaria: [1.2, 0.8], chapisco: [0.6, 0.6]};
+const colOf = (e, k) => k === "alvenaria" && e.src === "arq" ? (e.ext === 0 ? WALL.int : WALL.ext) : APP[k][0];
+const ST = {ok:["#00FF00","Concluído"],run:["#FFFF00","Em andamento, no prazo"],late:["#FF0000","Atrasado"],nost:["#6684BD","Não iniciado (raio-x)"]};
+const S = {mode:"real", sched:"cur", day:0, selTask:null, selEl:null, playing:false, sem:0};
+let SEMSET = new Set();
+let D, T = {}, meshes = [], D0, D1, FIM, STATUS, REAL, renderer, scene, camera, controls, need = true;
+
+const tS = t => dn(S.sched === "base" ? t.bs : t.s), tF = t => dn(S.sched === "base" ? t.bf : t.f) + 1;
+const stageWin = st => { const ts = st[1].map(i => T[i]); return [Math.min(...ts.map(tS)), Math.max(...ts.map(tF))]; };
+const expPct = (t, day) => { const a = dn(t.s), b = dn(t.f) + 1; return Math.max(0, Math.min(100, (day + 1 - a) / (b - a) * 100)); };
+
+Promise.all([fetch("data.json").then(r => r.json()), fetch("geom.json").then(r => r.json())]).then(([data, geom]) => {
+  D = data; D.tasks.forEach(t => T[t.id] = t);
+  STATUS = dn(D.status); REAL = D.real ? dn(D.real.date) : STATUS;
+  { const a = new Date(Math.min(...D.tasks.map(t => dn(t.s))) * DAY); a.setUTCDate(a.getUTCDate() >= 16 ? 16 : 1); D0 = a / DAY; }
+  const fimObra = Math.max(...D.tasks.map(t => dn(t.f))); { const q = new Date(fimObra * DAY); q.setUTCDate(1); q.setUTCMonth(q.getUTCMonth() + 1); D1 = q / DAY; } FIM = fimObra;
+  S.day = D0;
+  const ob = D.obra || {}; $("obraNome").textContent = ob.nome || "Obra"; $("obraSub").textContent = ob.sub || "Cronograma 4D"; document.title = (ob.nome || "Obra") + " · Cronograma 4D";
+  buildFotos();
+  if (D.servico !== "fiscalizacao") { S.mode = "real"; $("modeSeg").style.display = "none"; $("timeBar").style.display = "none"; }
+  buildKpis(); buildTicks(); buildGantt(); buildNotes(); buildSemanas();
+  build3D(geom); $("loading").remove();
+  update();
+}).catch(err => { $("loading").textContent = "Não foi possível carregar o modelo: " + err.message; });
+
+function b64(s, Type) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Type(u.buffer); }
+
+function build3D(geom) {
+  const P = b64(geom.pos, Int16Array), I = b64(geom.idx, Uint16Array), host = $("stage");
+  renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.localClippingEnabled = true;
+  host.prepend(renderer.domElement);
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(40, 1, 0.1, 500);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xC6C6C6, 0.55));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.95); sun.position.set(-20, 30, 15); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.3); fill.position.set(25, 12, -20); scene.add(fill);
+  const grid = new THREE.GridHelper(60, 60, 0xC6C6C6, 0xE5E5E5); grid.position.y = -0.02; scene.add(grid);
+  makeTex();
+  const edgeMat = new THREE.LineBasicMaterial({color: 0x6684BD, transparent: true, opacity: 0.2});
+  const box = new THREE.Box3();
+  for (const e of D.els) {
+    const pos = new Float32Array(e.vn * 3);
+    for (let k = 0; k < e.vn * 3; k++) pos[k] = P[e.vo * 3 + k] / 1000;
+    let g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setIndex(new THREE.BufferAttribute(I.slice(e.io, e.io + e.inn), 1));
+    const eg = e.vn <= 4000 ? new THREE.EdgesGeometry(g, 30) : null;
+    const edges = eg ? new THREE.LineSegments(eg, edgeMat) : null;
+    const line = eg ? new THREE.LineSegments(eg, new THREE.LineBasicMaterial({color: 0x13213C, transparent: true, opacity: .7})) : null;
+    e.line = line; if (line) scene.add(line);
+    g.computeBoundingBox(); e.y0 = g.boundingBox.min.y; e.y1 = g.boundingBox.max.y;
+    g = g.toNonIndexed(); g.computeVertexNormals();
+    if (e.src === "arq") {
+      const pa = g.attributes.position.array, na = g.attributes.normal.array, uv = new Float32Array(pa.length / 3 * 2);
+      for (let i = 0, t = 0; i < pa.length; i += 3, t += 2) {
+        const ax = Math.abs(na[i]), ay = Math.abs(na[i + 1]), az = Math.abs(na[i + 2]);
+        if (ay >= ax && ay >= az) { uv[t] = pa[i]; uv[t + 1] = pa[i + 2]; } else if (ax >= az) { uv[t] = pa[i + 2]; uv[t + 1] = pa[i + 1]; } else { uv[t] = pa[i]; uv[t + 1] = pa[i + 1]; }
+      }
+      g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    }
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({color: 0xffffff}));
+    m.userData = e; e.mesh = m; e.edges = edges;
+    scene.add(m); if (edges) scene.add(edges);
+    if (e.stg.length) { g.computeBoundingBox(); box.union(g.boundingBox); }
+    meshes.push(m);
+  }
+  const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3()).length();
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.target.copy(c); let moved = false;
+  const cv = D.cam || [.80, .42, .38]; const fit = () => { const k = Math.max(1, 1.25 / camera.aspect); camera.position.set(c.x + sz * cv[0] * k, c.y + sz * cv[1] * k, c.z + sz * cv[2] * k);   /* vista de frente, a partir do portão (lado +X do IFC), levemente pela esquerda */ };
+  controls.enableDamping = true; controls.addEventListener("change", () => need = true); controls.addEventListener("start", () => moved = true);
+  const rs = () => { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); if (!moved) fit(); need = true; };
+  new ResizeObserver(rs).observe(host); rs();
+  const ray = new THREE.Raycaster(); let down = null;
+  renderer.domElement.addEventListener("pointerdown", ev => down = [ev.clientX, ev.clientY]);
+  renderer.domElement.addEventListener("pointerup", ev => {
+    if (!down || Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) > 5) return;
+    const r = renderer.domElement.getBoundingClientRect();
+    ray.setFromCamera({x: (ev.clientX - r.left) / r.width * 2 - 1, y: -(ev.clientY - r.top) / r.height * 2 + 1}, camera);
+    const hit = ray.intersectObjects(meshes.filter(m => m.visible && m.material.opacity > .05))[0];
+    S.selEl = hit ? hit.object.userData : null; update();
+  });
+  (function loop() { requestAnimationFrame(loop); if (controls.update() || need) { renderer.render(scene, camera); need = false; } })();
+}
+
+function elState(e) {
+  // devolve {vis, color, op, glow, ghost}
+  const show = e.src === "est" ? $("tEst").checked : $("tArq").checked;
+  if (!show) return {vis: false};
+  if (!e.stg.length && e.sil) return {vis: true, ghost: true};
+  if (!e.stg.length && !(S.mode === "real" && e.ex > 0)) return $("tOut").checked ? {vis: true, color: "#727272", op: .25, ghost: false} : {vis: false};
+  if (S.mode === "plan") {
+    const [a, b] = stageWin(e.stg[0]), appear = a + (e.rk || 0) * (b - a);
+    if (S.day < appear) return {vis: true, ghost: true};
+    let k = 0; e.stg.forEach((st, i) => { const [sa, sb] = stageWin(st); if (sa + (e.rk || 0) * (sb - sa) <= S.day) k = i; });   // cada fase chega à peça na mesma ordem em que ela foi construída
+    const [, kb] = stageWin(e.stg[k]); let key = e.stg[k][2];
+    if (key === "reboco" && e.src === "arq" && S.day < kb) key = "chapisco";   // revestimento em andamento = parede chapiscada (mesma linguagem da Situação real)
+    const pl = e.cpt && T[e.cpt] ? tS(T[e.cpt]) : (D.cam ? Infinity : Math.min(tS(T[17]), tS(T[18])));
+    return {vis: true, k: key, color: colOf(e, key), op: key === "vidro" ? .55 : 1, glow: false, cy: e.cap && S.day < pl ? e.cap : null};
+  }
+  if (e.ex > 0) { const k = e.src === "arq" && e.fs ? e.fs : e.ea; return {vis: true, k, color: colOf(e, k), op: 1, cy: e.rc}; }
+  return {vis: true, ghost: true};
+}
+
+function apply() {
+  const sel = S.selTask;
+  for (const m of meshes) {
+    const e = m.userData, mat = m.material; let s = elState(e);
+    if (s.vis && !s.ghost && S.mode === "real" && $("tSem").checked && $("tSo").checked && !SEMSET.has(e.id)) s = {vis: true, ghost: true};
+    const inSel = sel == null || e.stg.some(st => st[1].includes(sel));
+    m.visible = s.vis && !(s.ghost && !$("tGhost").checked);
+    if (e.edges) e.edges.visible = false;
+    if (e.line) { e.line.visible = false; e.line.material.clippingPlanes = null; }
+    mat.clippingPlanes = null; mat.side = THREE.FrontSide;
+    if (!m.visible) continue;
+    if (s.ghost) {
+      if (mat.map) { mat.map = null; mat.needsUpdate = true; }
+      mat.color.set("#6684BD"); mat.opacity = inSel && sel != null ? .2 : .04; mat.transparent = true; mat.depthWrite = false; mat.emissive.set(0);
+      if (e.edges) e.edges.visible = inSel;
+    } else {
+      const tx = e.src === "arq" && (s.k === "alvenaria" || s.k === "chapisco") ? TEX[s.k] : null;
+      if (mat.map !== tx) { mat.map = tx; mat.needsUpdate = true; }
+      if (tx) { tx.repeat.set(1 / TILE[s.k][0], 1 / TILE[s.k][1]); mat.color.set(s.k === "alvenaria" && e.ext === 0 ? "#E4DCD4" : "#FFFFFF"); }
+      else mat.color.set(s.color);
+      mat.opacity = inSel ? s.op : .07; mat.transparent = mat.opacity < 1; mat.depthWrite = mat.opacity >= 1;
+      mat.emissive.set(s.glow && inSel ? 0x3d2500 : (sel != null && inSel ? 0x2a1a00 : 0));
+      if (e.line && inSel && mat.opacity >= 1) e.line.visible = true;
+      if (s.cy != null) { const pl = [new THREE.Plane(new THREE.Vector3(0, -1, 0), s.cy)]; mat.clippingPlanes = pl; mat.side = THREE.DoubleSide; if (e.line) e.line.material.clippingPlanes = pl; if (e.edges && $("tGhost").checked) e.edges.visible = true; }
+    }
+    if (!s.ghost && m.visible && S.mode === "real" && $("tSem").checked && !SEMSET.has(e.id)) {
+      mat.opacity = Math.min(mat.opacity, .16); mat.transparent = true; mat.depthWrite = false; mat.emissive.set(0);
+      if (e.line) e.line.visible = false;
+    }
+    if (S.selEl === e) mat.emissive.set(0xFCA311);
+    mat.needsUpdate = true;
+  }
+  need = true;
+}
+
+function update() {
+  const real = S.mode === "real";
+  if (real) S.day = REAL;
+  $("mPlan").setAttribute("aria-pressed", !real); $("mReal").setAttribute("aria-pressed", real);
+  $("schedBox").style.display = real ? "none" : "";
+  $("slider").disabled = real; $("play").disabled = real; $("play").style.opacity = real ? .4 : 1;
+  $("slider").value = S.day; $("dateLb").textContent = fmt(S.day);
+  $("legend").innerHTML = real
+    ? `<div><i style="background:${APP.concreto[0]}"></i>Estrutura executada</div><div><i style="background:url(${TEX.alvenariaURL || ""}) 0 0/22px auto,#C8663B"></i>Alvenaria pronta, sem chapisco (tijolo aparente)</div><div><i style="background:url(${TEX.chapiscoURL || ""}) 0 0/30px auto,${APP.chapisco[0]}"></i>Chapiscado</div><div><i style="background:${APP.reboco[0]}"></i>Rebocado</div><div><i style="background:linear-gradient(0deg,#C8663B 50%,transparent 50%);border-color:#6684BD"></i>Em andamento: cortada na altura executada</div><div><i style="background:transparent;border-color:#6684BD"></i>Linhas azuis claras: ainda não executado</div>${["escavacao","forma","contrapiso"].filter(k => D.els.some(e => e.ex > 0 && (e.fs === k || e.ea === k))).map(k => `<div><i style="background:${APP[k][0]}"></i>${APP[k][1]}</div>`).join("")}${$("tSem").checked && D.semanas ? `<div class="muted" style="color:var(--ink)"><b>${D.semanas[S.sem].base ? "Em destaque: o executado " + esc(D.semanas[S.sem].rotulo.toLowerCase()) : "Em destaque: o que avançou na " + esc(D.semanas[S.sem].rotulo.toLowerCase())}</b>. ${$("tSo").checked ? "Demais peças ocultas (só o contorno azul claro, se o Raio-x estiver ligado)." : "Demais peças esmaecidas."}</div>` : ""}<div class="muted">Levantamento de ${fmt(REAL)}, peça por peça. Paredes internas em tom mais claro que as do contorno.</div>`
+    : `<div><i style="background:${APP.concreto[0]}"></i>Estrutura de concreto</div><div><i style="background:url(${TEX.alvenariaURL || ""}) 0 0/22px auto,#C8663B"></i>Alvenaria (tijolo aparente)</div><div><i style="background:url(${TEX.chapiscoURL || ""}) 0 0/30px auto,${APP.chapisco[0]}"></i>Chapiscado (revestimento em andamento)</div><div><i style="background:${APP.reboco[0]}"></i>Rebocado</div>` + ["pintura","imper","contrapiso","porcelanato","telhado","esquadria"].map(k => `<div><i style="background:${APP[k][0]}"></i>${APP[k][1]}</div>`).join("") + `<div><i style="background:transparent;border-color:#6684BD"></i>Linhas azuis claras: ainda a construir</div><div class="muted">Como a obra deveria estar nesta data, pelo cronograma. Mesmas cores da Situação real; as etapas em execução estão listadas abaixo.</div>`;
+  const list = D.tasks.filter(t => !t.sum && tS(t) <= S.day && S.day < tF(t));
+  $("nowTitle").textContent = real ? "Resumo do executado" : "Em execução nesta data";
+  if (real) {
+    const rows = (D.real && D.real.resumo) || [];
+    $("now").innerHTML = rows.map(([a, b]) => `<li>${esc(a)}<br><small>${esc(b)}</small></li>`).join("");
+  } else $("now").innerHTML = list.length ? list.map(t => `<li>${esc(t.nm)}<br><small>${fmt(tS(t))} a ${fmt(tF(t) - 1)} · ${real ? Math.round(t.p) + "% executado" : Math.round(expPct(t, S.day)) + "% previsto"}</small></li>`).join("") : `<li class="muted" style="border-color:var(--line)">Nenhuma etapa nesta data</li>`;
+  const e = S.selEl;
+  $("info").innerHTML = e ? `<b>${esc(e.grp)}</b><br><span class="muted">${esc(e.nm || e.tp)} · ${e.src === "est" ? "Estrutural" : "Arquitetura"} · ${esc(e.st || "—")}</span>` + (e.ex > 0 && (e.ea === "forma" || e.fs === "forma") ? `<div style="margin-top:6px">Forma pronta, ainda sem concreto.</div>` : "") +
+    (e.stg.length ? `<table>${e.stg.map(st => st[1].map(id => `<tr><td>${esc(st[0])}: ${esc(T[id].nm)}<br><span class="muted">${fmt(tS(T[id]))} a ${fmt(tF(T[id]) - 1)}</span></td><td>${Math.round(T[id].p)}%</td></tr>`).join("")).join("")}</table>` : `<div class="muted" style="margin-top:6px">Sem etapa correspondente no cronograma.</div>`)
+    : `<span class="muted">Toque numa peça do modelo para ver etapa, datas e avanço.</span>`;
+  const x = d => ((d - D0) / (D1 - D0) * 100) + "%";
+  $("gCursor").style.left = x(S.day); $("gStatus").style.left = x(REAL);
+  document.querySelectorAll(".grow[data-id]").forEach(r => r.classList.toggle("sel", +r.dataset.id === S.selTask));
+  drawBars();
+  if (meshes.length) apply();
+}
+
+function buildKpis() {
+  const top = D.tasks.find(t => t.lv === 1);
+  $("kpis").innerHTML = [
+    [Math.round(top.p) + "%", "executado"], [fmt(REAL), "último levantamento"], [fmt(dn(top.f)), "término previsto"],
+    [D.tasks.filter(t => !t.sum && t.p > 0 && t.p < 100).length + " etapas", "em andamento"]
+  ].map(([n, l, a]) => `<div class="kpi${a ? " alert" : ""}"><div class="num">${n}</div><div class="lb">${l}</div></div>`).join("");
+  $("foot").textContent = D.fonte || "Fonte: cronograma da obra e modelos IFC de arquitetura e estrutura";
+}
+
+function buildTicks() {
+  const sl = $("slider"); sl.min = D0; sl.max = D1 - 1; sl.step = 1;
+  let h = "", d = new Date(D0 * DAY); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + 1);
+  while (d / DAY < D1) { const n = d / DAY; h += `<span style="left:${(n - D0) / (D1 - D0) * 100}%">${MES[d.getUTCMonth()]}${d.getUTCMonth() === 0 ? "/" + String(d.getUTCFullYear()).slice(2) : ""}</span>`; d.setUTCMonth(d.getUTCMonth() + 1); }
+  $("ticks").innerHTML = h; $("statusmark").style.left = ((REAL - D0) / (D1 - D0) * 100) + "%";
+}
+
+function buildGantt() {
+  $("gantt").innerHTML = `<div class="grow hd"><div class="gn">Etapa</div><div class="gp">Real</div><div class="gb" id="gHead"></div></div>` +
+    D.tasks.filter(t => t.lv >= 2).map(t => `<div class="grow" data-id="${t.id}" tabindex="0" role="button"><div class="gn l${t.lv}" title="${esc(t.nm)}">${esc(t.nm)}${!t.sum && t.p > 0 && t.p < 100 ? '<b class="run">em andamento</b>' : ""}</div><div class="gp">${Math.round(t.p)}%</div><div class="gb" data-b="${t.id}"></div></div>`).join("");
+  $("gantt").querySelectorAll(".grow[data-id]").forEach(r => {
+    const go = () => { const id = +r.dataset.id; S.selTask = S.selTask === id ? null : id; update(); };
+    r.addEventListener("click", go); r.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } });
+  });
+}
+
+function drawBars() {
+  const x = d => (d - D0) / (D1 - D0) * 100;
+  document.querySelectorAll(".gb[data-b]").forEach(b => {
+    const t = T[b.dataset.b], s = dn(t.s), f = dn(t.f) + 1, bs = dn(t.bs), bf = dn(t.bf) + 1;
+    b.innerHTML = `<div class="bc${t.sum ? " sum" : ""}" style="left:${x(s)}%;width:${Math.max(.4, x(f) - x(s))}%">${t.sum ? "" : `<div class="bp" style="width:${t.p}%"></div>`}</div>`;
+  });
+  let mh = "", ml = "", nq = 0; const q = new Date(D0 * DAY);
+  while (q / DAY < D1) {
+    const n = q / DAY, dia = q.getUTCDate(), mes = MES[q.getUTCMonth()] + (q.getUTCMonth() === 0 || !nq ? "/" + String(q.getUTCFullYear()).slice(2) : "");
+    if (dia === 1 || !nq) mh += `<span class="mth" style="left:${x(n)}%">${mes}</span>`;
+    mh += `<span class="qz" style="left:${x(n)}%">${dia === 1 ? "1ª" : "2ª"}</span>`;
+    ml += dia === 1 ? `<div class="mline" style="left:${x(n)}%"></div>` : `<div class="qline" style="left:${x(n)}%"></div>`;
+    if (dia === 1) q.setUTCDate(16); else { q.setUTCDate(1); q.setUTCMonth(q.getUTCMonth() + 1); }
+    nq++;
+  }
+  const dd = new Date(S.day * DAY);
+  $("gHead").innerHTML = mh + `<span class="tdy" style="left:${x(S.day)}%;transform:${dd.getUTCDate() > 15 ? "translateX(calc(-100% + 1px))" : "translateX(-1px)"}">${S.mode === "real" ? "hoje · " : ""}${String(dd.getUTCDate()).padStart(2, "0")}/${String(dd.getUTCMonth() + 1).padStart(2, "0")}</span>`;
+  const df = new Date(FIM * DAY);
+  $("gHead").innerHTML += `<span class="tdy fim" style="left:${x(FIM)}%;transform:translateX(calc(-100% + 1px))">término · ${String(df.getUTCDate()).padStart(2, "0")}/${String(df.getUTCMonth() + 1).padStart(2, "0")}</span>`;
+  $("gGrid").innerHTML = ml + `<div class="mline fim" style="left:${x(FIM)}%"></div>`;
+  const g = $("gantt"), fixas = g.querySelector(".gn").offsetWidth + g.querySelector(".gp").offsetWidth;
+  const minW = Math.round(fixas + (D1 - D0) / 15.2 * (innerWidth < 600 ? 70 : 90)) + "px"; if (g.style.minWidth !== minW) g.style.minWidth = minW;
+  const first = g.querySelector(".gb"), ov = $("gover");
+  if (first) { ov.style.left = first.offsetLeft + "px"; ov.style.width = first.offsetWidth + "px"; ov.style.bottom = "auto"; ov.style.height = g.offsetHeight + "px"; }
+}
+new ResizeObserver(() => D && drawBars()).observe($("gantt"));
+const GW = document.querySelector(".gwrap");
+const maxSL = () => Math.max(0, GW.scrollWidth - GW.clientWidth);
+const syncNav = () => { const m = maxSL(); $("gScroll").value = m ? Math.round(GW.scrollLeft / m * 1000) : 0; $("gnav").hidden = m < 4; };
+const clipOver = () => { $("gover").style.clipPath = `inset(0 0 0 ${GW.scrollLeft}px)`; syncNav(); };
+GW.addEventListener("scroll", clipOver, {passive: true});
+new ResizeObserver(syncNav).observe(GW);
+$("gScroll").addEventListener("input", ev => { GW.scrollLeft = ev.target.value / 1000 * maxSL(); });
+const pxDia = () => { const b = document.querySelector("#gHead"); return b ? b.offsetWidth / (D1 - D0) : 4; };
+const irPara = (day, frac) => { const b = document.querySelector("#gHead"), fix = document.querySelector(".grow.hd .gn").offsetWidth + document.querySelector(".grow.hd .gp").offsetWidth;
+  GW.scrollTo({left: Math.max(0, b.offsetLeft + (day - D0) * pxDia() - fix - frac * (GW.clientWidth - fix)), behavior: "smooth"}); };
+$("gL").onclick = () => GW.scrollBy({left: -30.4 * pxDia(), behavior: "smooth"});
+$("gR").onclick = () => GW.scrollBy({left: 30.4 * pxDia(), behavior: "smooth"});
+$("gHoje").onclick = () => irPara(S.day, .2);
+$("gFim").onclick = () => irPara(FIM, .85);
+
+function buildNotes() {
+  const sem = D.tasks.filter(t => !t.sum && !t.m && t.lv >= 2).map(t => t.nm);
+  const n = ["Etapas sem peça no modelo (aparecem só no cronograma): " + sem.join(", ") + "."].concat(D.notas || []);
+  $("notes").innerHTML = n.map(s => `<li>${esc(s)}</li>`).join("");
+}
+
+function buildSemanas() {
+  const W = D.semanas || [];
+  if (!W.length) return;
+  $("semBand").style.display = ""; $("tSemWrap").style.display = "";
+  const dd = d => { const x = new Date(dn(d) * DAY); return String(x.getUTCDate()).padStart(2, "0") + "/" + String(x.getUTCMonth() + 1).padStart(2, "0"); };
+  $("wks").innerHTML = W.map((w, i) => `<button data-i="${i}" aria-pressed="${i === S.sem}">${esc(w.rotulo)}<small>${w.base ? "levantamento inicial" : dd(w.ini) + " a " + dd(w.fim)}</small></button>`).reverse().join("");   /* mais antiga à esquerda; a atual (selecionada) à direita */
+  $("wks").querySelectorAll("button").forEach(b => b.onclick = () => { S.sem = +b.dataset.i; showSemana(); update(); });
+  showSemana();
+}
+function showSemana() {
+  const W = D.semanas, w = W[S.sem];
+  SEMSET = new Set(w.els);
+  $("wks").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.i === S.sem));
+  const on = $("tSem").checked;
+  $("tSoWrap").style.display = on ? "" : "none";
+  const ver = `<button id="wVer">${on ? "Tirar destaque do modelo" : "Ver no modelo"}</button>` + (on ? `<button id="wSo">${$("tSo").checked ? "Mostrar a obra toda" : "Ocultar o resto"}</button>` : "");
+  if (w.base) {
+    $("wfrase").innerHTML = `<span>Tudo o que estava executado até o levantamento inicial (${fmt(dn(w.data))}).</span>` + ver;
+    $("wgrid").innerHTML = `<div class="wg" style="grid-column:1/-1"><h4>Situação no levantamento inicial</h4><ul>${(w.resumo || []).map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join("")}</ul></div>`;
+  } else {
+    $("wfrase").innerHTML = `<span>${esc(w.frase)}</span>` + (w.els.length ? ver : "") + `<span class="muted" style="font:400 13px HNW,sans-serif">Levantamento de ${fmt(dn(w.data))}</span>`;
+    const g = {}; w.itens.forEach(x => (g[x[0]] = g[x[0]] || []).push(x));
+    $("wgrid").innerHTML = Object.keys(g).map(k => `<div class="wg"><h4>${esc(k)} · ${g[k].length}</h4><ul>${g[k].map(x => `<li><b>${esc(x[1])}</b><span>${esc(x[2])} → ${esc(x[3])}${x[4] ? " <i>concluída</i>" : ""}</span></li>`).join("")}</ul></div>`).join("")
+      || `<p class="muted">Nenhum avanço registrado nesta semana.</p>`;
+  }
+  const v = $("wVer"); if (v) v.onclick = () => { $("tSem").checked = !$("tSem").checked; if ($("tSem").checked) { S.mode = "real"; $("stage").scrollIntoView({behavior: "smooth", block: "center"}); } else $("tSo").checked = false; showSemana(); update(); };
+  const so = $("wSo"); if (so) so.onclick = () => { $("tSo").checked = !$("tSo").checked; if ($("tSo").checked) $("stage").scrollIntoView({behavior: "smooth", block: "center"}); showSemana(); update(); };
+}
+["tSem", "tSo"].forEach(id => $(id).addEventListener("change", () => { if (!$("tSem").checked) $("tSo").checked = false; D && D.semanas && showSemana(); }));
+
+let LB = [], lbI = 0, lbTxt = "";
+const lbShow = i => { lbI = (i + LB.length) % LB.length; $("lbImg").src = LB[lbI] + ".jpg"; $("lbImg").alt = lbTxt + ", foto " + (lbI + 1); $("lbCap").textContent = lbTxt + " · foto " + (lbI + 1) + " de " + LB.length; $("lb").classList.add("on"); };
+function buildFotos() {
+  const vis = (D.fotos || []).slice().sort((a, b) => a.data < b.data ? 1 : -1);
+  $("galWrap").innerHTML = vis.map((v, k) => `<div class="galblk"><div class="galhead"><p class="h3" style="margin:0">Visita de ${fmt(dn(v.data))} · ${v.arquivos.length} fotos</p>
+    <div class="galbtn"><button data-g="${k}" data-d="-1" aria-label="Foto anterior">‹</button><button data-g="${k}" data-d="1" aria-label="Próxima foto">›</button></div></div>
+    <div class="gal" id="gal${k}">${v.arquivos.map((f, i) => `<figure><button data-k="${k}" data-i="${i}" aria-label="Ampliar foto ${i + 1}"><img src="${esc(f)}_p.jpg" alt="Obra em ${fmt(dn(v.data))}, foto ${i + 1}" loading="lazy"></button></figure>`).join("")}</div></div>`).join("")
+    || `<p class="muted">Nenhuma foto enviada ainda.</p>`;
+  $("phPend").innerHTML = (D.fotos_pendentes || []).map(t => `<div class="ph short"><div><b>${esc(t)}</b>Aguardando envio das fotos</div></div>`).join("");
+  $("galWrap").querySelectorAll("button[data-i]").forEach(b => b.onclick = () => { const v = vis[+b.dataset.k]; LB = v.arquivos; lbTxt = "Visita de " + fmt(dn(v.data)); lbShow(+b.dataset.i); });
+  $("galWrap").querySelectorAll("button[data-g]").forEach(b => b.onclick = () => { const g = $("gal" + b.dataset.g), f = g.querySelector("figure"); g.scrollBy({left: +b.dataset.d * ((f ? f.offsetWidth : 300) + 12), behavior: "smooth"}); });
+}
+$("lbX").onclick = () => $("lb").classList.remove("on");
+$("lbP").onclick = () => lbShow(lbI - 1); $("lbN").onclick = () => lbShow(lbI + 1);
+$("lb").onclick = ev => { if (ev.target.id === "lb") $("lb").classList.remove("on"); };
+document.addEventListener("keydown", ev => { if (!$("lb").classList.contains("on")) return; if (ev.key === "Escape") $("lb").classList.remove("on"); if (ev.key === "ArrowLeft") lbShow(lbI - 1); if (ev.key === "ArrowRight") lbShow(lbI + 1); });
+$("mPlan").onclick = () => { S.mode = "plan"; update(); };
+$("mReal").onclick = () => { S.mode = "real"; S.playing = false; $("play").textContent = "▶"; update(); };
+$("slider").oninput = ev => { S.day = +ev.target.value; update(); };
+["tEst", "tArq", "tGhost", "tOut", "tSem", "tSo"].forEach(id => $(id).onchange = update);
+let timer = null;
+$("play").onclick = () => {
+  S.playing = !S.playing; $("play").textContent = S.playing ? "❚❚" : "▶";
+  if (S.playing && S.day >= D1 - 1) S.day = D0;
+  clearInterval(timer);
+  if (S.playing) timer = setInterval(() => { S.day = Math.min(D1 - 1, S.day + 3); if (S.day >= D1 - 1) { S.playing = false; $("play").textContent = "▶"; clearInterval(timer); } update(); }, 80);
+};
+}
+</script>
+</body>
+</html>
